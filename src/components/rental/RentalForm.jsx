@@ -21,7 +21,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "../ui/dialog";
-import { Plus, Trash2, Receipt, User, Shield, Package, Calendar, Clock, Users, Building, CheckCircle, AlertCircle, Loader2 } from "lucide-react";
+import { Plus, Trash2, Receipt, User, Shield, Package, Calendar, Clock, Users, Building, CheckCircle, AlertCircle, X, Loader2, Search } from "lucide-react";
 
 const STATIC_BRANCHES = [
   { id: 1, nama_cabang: "Cabang Pusat Jakarta", alamat: "Jl. Sudirman No. 1, Jakarta" },
@@ -31,11 +31,17 @@ const STATIC_BRANCHES = [
 const RentalForm = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [customers, setCustomers] = useState([]);
   const [products, setProducts] = useState([]);
   const [branches, setBranches] = useState(STATIC_BRANCHES);
   const [selectedBranch, setSelectedBranch] = useState(null);
+  
+  // 🔥 State untuk Customer Search
+  const [customerSearch, setCustomerSearch] = useState("");
+  const [customerSuggestions, setCustomerSuggestions] = useState([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
   const [selectedCustomer, setSelectedCustomer] = useState(null);
+  const [isSearching, setIsSearching] = useState(false);
+  
   const [rentalItems, setRentalItems] = useState([{ product_id: "", qty: 1, harga: 0 }]);
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
@@ -44,7 +50,7 @@ const RentalForm = () => {
   const [loadingData, setLoadingData] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // State untuk Alert
+  // State Alert
   const [alertOpen, setAlertOpen] = useState(false);
   const [alertType, setAlertType] = useState("success");
   const [alertTitle, setAlertTitle] = useState("");
@@ -61,10 +67,11 @@ const RentalForm = () => {
     }).format(angka || 0);
   };
 
+  // Fetch products & branches
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const promises = [api.get('/customers'), api.get('/products')];
+        const promises = [api.get('/products')];
         if (user?.role === 'super_admin') {
           try {
             const branchRes = await api.get('/branches');
@@ -76,8 +83,7 @@ const RentalForm = () => {
           }
         }
         const results = await Promise.all(promises);
-        setCustomers(results[0].data.data);
-        setProducts(results[1].data.data);
+        setProducts(results[0].data.data);
       } catch (err) {
         console.error(err);
         setError('Gagal mengambil data. Pastikan backend berjalan.');
@@ -87,6 +93,36 @@ const RentalForm = () => {
     };
     fetchData();
   }, [user]);
+
+  // 🔥 Fungsi Search Customer
+  const handleCustomerSearch = async (keyword) => {
+    setCustomerSearch(keyword);
+    setSelectedCustomer(null);
+    
+    if (keyword.length < 2) {
+      setCustomerSuggestions([]);
+      setShowSuggestions(false);
+      return;
+    }
+    
+    setIsSearching(true);
+    try {
+      const res = await api.get(`/customers?search=${keyword}`);
+      setCustomerSuggestions(res.data.data || []);
+      setShowSuggestions(true);
+    } catch (err) {
+      console.error("Error searching customer:", err);
+      setCustomerSuggestions([]);
+    } finally {
+      setIsSearching(false);
+    }
+  };
+
+  const selectCustomer = (customer) => {
+    setSelectedCustomer(customer);
+    setCustomerSearch(customer.nama);
+    setShowSuggestions(false);
+  };
 
   const calculateTotal = () => {
     let subtotal = 0;
@@ -136,8 +172,13 @@ const RentalForm = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
     if (!selectedCustomer) {
-      showAlert("error", "Pilih Customer", "Silakan pilih customer terlebih dahulu sebelum menyimpan transaksi.");
+      showAlert("error", "Pilih Customer", "Silakan cari dan pilih customer terlebih dahulu.");
+      return;
+    }
+    if (selectedCustomer.blacklist) {
+      showAlert("error", "Customer Blacklist", "Customer ini tidak bisa melakukan transaksi sewa.");
       return;
     }
     if (rentalItems.some((item) => !item.product_id)) {
@@ -174,10 +215,11 @@ const RentalForm = () => {
     setIsSubmitting(true);
     try {
       const response = await api.post("/rentals", payload);
+      // eslint-disable-next-line no-unused-vars
       const rentalId = response.data.data.id;
       const invoice = response.data.data.invoice;
       const barcode = response.data.data.barcode;
-      
+
       showAlert(
         "success",
         "✅ Transaksi Berhasil!",
@@ -185,18 +227,20 @@ const RentalForm = () => {
         invoice,
         barcode
       );
-      
+
       setSelectedCustomer(null);
+      setCustomerSearch("");
       setRentalItems([{ product_id: "", qty: 1, harga: 0 }]);
       setStartDate("");
       setEndDate("");
       setGuarantees([{ jenis_jaminan: "KTP", nomor: "" }]);
       if (user?.role === 'super_admin') setSelectedBranch(null);
+
     } catch (err) {
       showAlert(
         "error",
         "❌ Gagal Menyimpan",
-        err.response?.data?.message || "Terjadi kesalahan saat menyimpan transaksi. Silakan coba lagi."
+        err.response?.data?.message || "Terjadi kesalahan saat menyimpan transaksi."
       );
     } finally {
       setIsSubmitting(false);
@@ -225,7 +269,7 @@ const RentalForm = () => {
 
   return (
     <div className="space-y-8">
-      {/* Alert Dialog Modern dengan Animasi */}
+      {/* Alert Dialog */}
       <Dialog open={alertOpen} onOpenChange={setAlertOpen}>
         <DialogContent className="sm:max-w-md rounded-2xl border-0 shadow-2xl overflow-hidden">
           <div className={`h-2 w-full ${
@@ -328,6 +372,7 @@ const RentalForm = () => {
 
       {/* 3 Columns */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
+        
         {/* Kolom 1: Customer & Jaminan */}
         <Card className="lg:col-span-1 shadow-xl hover:shadow-2xl transition-all duration-300 border-0 bg-gradient-to-br from-white via-blue-50/20 to-white rounded-2xl overflow-hidden">
           <div className="h-1.5 w-full bg-gradient-to-r from-blue-500 to-blue-600" />
@@ -340,6 +385,8 @@ const RentalForm = () => {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-5 pt-5 px-6 pb-6">
+            
+            {/* 🔥 SEARCH CUSTOMER - BARU */}
             {user?.role === 'super_admin' && (
               <div className="space-y-2">
                 <Label className="text-sm font-medium text-gray-600 flex items-center gap-2">
@@ -358,29 +405,89 @@ const RentalForm = () => {
               </div>
             )}
             
+            {/* 🔥 SEARCH CUSTOMER - KOMPONEN BARU */}
             <div className="space-y-2">
               <Label className="text-sm font-medium text-gray-600 flex items-center gap-2">
-                <User className="h-4 w-4 text-blue-500" /> Pilih Customer
+                <User className="h-4 w-4 text-blue-500" /> Cari Customer
               </Label>
-              <Select onValueChange={(val) => setSelectedCustomer(customers.find(c => c.id === parseInt(val)))}>
-                <SelectTrigger className="border-gray-200 focus:ring-2 focus:ring-blue-500 h-11 rounded-xl">
-                  <SelectValue placeholder="Cari nama / WA" />
-                </SelectTrigger>
-                <SelectContent>
-                  {customers.map((c) => (
-                    <SelectItem key={c.id} value={c.id}>{c.nama} - {c.wa || 'no WA'}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <Input
+                  type="text"
+                  placeholder="Ketik nama atau WA customer..."
+                  value={customerSearch}
+                  onChange={(e) => handleCustomerSearch(e.target.value)}
+                  onFocus={() => customerSearch.length >= 2 && setShowSuggestions(true)}
+                  className="pl-10 border-gray-200 focus:ring-2 focus:ring-blue-500 h-11 rounded-xl"
+                />
+                {isSearching && (
+                  <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                    <Loader2 className="h-5 w-5 animate-spin text-blue-500" />
+                  </div>
+                )}
+              </div>
+              
+              {showSuggestions && (
+                <div className="relative z-10">
+                  <div className="absolute w-full bg-white border border-gray-200 rounded-xl shadow-lg max-h-60 overflow-y-auto">
+                    {customerSuggestions.length === 0 ? (
+                      <div className="p-4 text-center text-gray-500 text-sm">
+                        {customerSearch.length >= 2 ? "Customer tidak ditemukan" : "Ketik minimal 2 karakter"}
+                      </div>
+                    ) : (
+                      customerSuggestions.map((customer) => (
+                        <div
+                          key={customer.id}
+                          onClick={() => selectCustomer(customer)}
+                          className="px-4 py-3 hover:bg-blue-50 cursor-pointer border-b border-gray-100 last:border-0 transition-colors flex items-center gap-3"
+                        >
+                          <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-semibold text-xs flex-shrink-0">
+                            {customer.nama?.charAt(0) || "?"}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="font-medium text-gray-800 truncate">{customer.nama}</p>
+                            <p className="text-xs text-gray-400 truncate">{customer.wa || "Tidak ada WA"}</p>
+                          </div>
+                          {customer.blacklist && (
+                            <span className="text-xs text-red-500 bg-red-50 px-2 py-0.5 rounded-full flex-shrink-0">
+                              ⛔ Blacklist
+                            </span>
+                          )}
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+              
               {selectedCustomer && (
-                <div className="mt-3 p-4 bg-blue-50/70 rounded-xl border border-blue-100/60">
-                  <p className="font-semibold text-gray-800 truncate">{selectedCustomer.nama}</p>
-                  <p className="text-gray-500 text-sm truncate">{selectedCustomer.wa}</p>
-                  <p className="text-gray-500 text-sm truncate mt-0.5">{selectedCustomer.alamat}</p>
+                <div className="mt-2 p-4 bg-blue-50/70 rounded-xl border border-blue-100/60 flex items-center justify-between">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-gray-800 truncate">{selectedCustomer.nama}</p>
+                    <p className="text-sm text-gray-500 truncate">{selectedCustomer.wa}</p>
+                    <p className="text-sm text-gray-500 truncate">{selectedCustomer.alamat}</p>
+                  </div>
+                  <button
+                    onClick={() => {
+                      setSelectedCustomer(null);
+                      setCustomerSearch("");
+                    }}
+                    className="text-gray-400 hover:text-red-500 transition-colors flex-shrink-0 ml-2"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+              )}
+              
+              {selectedCustomer?.blacklist && (
+                <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-red-600 text-sm">
+                  ⚠️ Customer ini masuk blacklist. Tidak bisa melakukan transaksi sewa!
                 </div>
               )}
             </div>
             
+            {/* Jaminan */}
             <div className="space-y-2">
               <Label className="text-sm font-medium text-gray-600 flex items-center gap-2">
                 <Shield className="h-4 w-4 text-blue-500" /> Jaminan
@@ -399,7 +506,7 @@ const RentalForm = () => {
                     </SelectContent>
                   </Select>
                   <Input 
-                    placeholder="Nomor / nominal" 
+                    placeholder="Masukkan Jika ada Tambahan jaminan" 
                     value={g.nomor} 
                     onChange={(e) => handleGuaranteeChange(idx, "nomor", e.target.value)}
                     className="flex-1 border-gray-200 focus:ring-2 focus:ring-blue-500 h-11 rounded-xl"

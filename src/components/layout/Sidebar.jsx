@@ -42,6 +42,7 @@ const menuItems = {
     { name: "Dashboard", path: "/", icon: LayoutDashboard },
     { name: "Cari Customer", path: "/customers", icon: Users },
     { name: "Penyewaan", path: "/rentals", icon: Receipt },
+    { name: "Riwayat", path: "/history", icon: History },
     { name: "Pengembalian", path: "/returns", icon: QrCode },
   ],
 };
