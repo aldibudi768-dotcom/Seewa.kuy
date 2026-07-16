@@ -3,6 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import api from "../../services/api";
 import { Button } from "../ui/button";
 import { Printer, ArrowLeft } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react"; 
 
 const InvoicePage = () => {
   const { id } = useParams();
@@ -14,13 +15,10 @@ const InvoicePage = () => {
   useEffect(() => {
     const fetchRental = async () => {
       try {
-        // Coba cari berdasarkan ID numerik
         let res;
         if (isNaN(id)) {
-          // Jika id adalah string (invoice), cari berdasarkan invoice
           res = await api.get(`/rentals/invoice/${id}`);
         } else {
-          // Jika id adalah numerik, cari berdasarkan ID
           res = await api.get(`/rentals/${id}`);
         }
         setRental(res.data.data);
@@ -81,7 +79,6 @@ const InvoicePage = () => {
         <div className="grid grid-cols-2 gap-4 mb-4">
           <div>
             <p><span className="font-semibold text-gray-600">Invoice:</span> <span className="font-mono">{rental.invoice}</span></p>
-            <p><span className="font-semibold text-gray-600">Barcode:</span> <span className="font-mono text-xs">{rental.barcode}</span></p>
             <p><span className="font-semibold text-gray-600">Tanggal Sewa:</span> {new Date(rental.tanggal_sewa).toLocaleString()}</p>
             <p><span className="font-semibold text-gray-600">Tanggal Kembali:</span> {new Date(rental.tanggal_kembali).toLocaleString()}</p>
           </div>
@@ -90,6 +87,20 @@ const InvoicePage = () => {
             <p><span className="font-semibold text-gray-600">WA:</span> {rental.customer?.wa}</p>
             <p><span className="font-semibold text-gray-600">Alamat:</span> {rental.customer?.alamat}</p>
           </div>
+        </div>
+
+        {/* 🔥 QR CODE BARCODE */}
+        <div className="flex flex-col items-center mb-4 p-4 bg-gray-50 rounded-lg border border-gray-200">
+          <div className="bg-white p-3 rounded-lg shadow-sm">
+            <QRCodeSVG 
+              value={rental.barcode} 
+              size={160}
+              level="H"
+              includeMargin={true}
+            />
+          </div>
+          <p className="text-xs text-gray-400 mt-2 font-mono">{rental.barcode}</p>
+          <p className="text-[10px] text-gray-400">Scan QR Code untuk pengembalian</p>
         </div>
 
         <table className="w-full border-collapse border mb-4">
