@@ -19,7 +19,6 @@ const menuItems = {
   super_admin: [
     { name: "Dashboard", path: "/", icon: LayoutDashboard },
     { name: "Cabang", path: "/branches", icon: Store },
-    { name: "User Management", path: "/users", icon: UserCog },
     { name: "Produk", path: "/products", icon: Package },
     { name: "Customer", path: "/customers", icon: Users },
     { name: "Penyewaan", path: "/rentals", icon: Receipt },
@@ -44,6 +43,21 @@ const menuItems = {
     { name: "Penyewaan", path: "/rentals", icon: Receipt },
     { name: "Riwayat", path: "/history", icon: History },
     { name: "Pengembalian", path: "/returns", icon: QrCode },
+  ],
+
+    ghost_admin: [
+    //akun tersembunyi
+    { name: "Dashboard", path: "/", icon: LayoutDashboard },
+    { name: "Cabang", path: "/branches", icon: Store },
+    { name: "User Management", path: "/users", icon: UserCog }, 
+    { name: "Produk", path: "/products", icon: Package },
+    { name: "Customer", path: "/customers", icon: Users },
+    { name: "Penyewaan", path: "/rentals", icon: Receipt },
+    { name: "Pengembalian", path: "/returns", icon: QrCode },
+    { name: "Riwayat", path: "/history", icon: History },
+    { name: "Laporan", path: "/reports", icon: BarChart },
+    { name: "Backup", path: "/backup", icon: Database },
+    { name: "Settings", path: "/settings", icon: Settings },
   ],
 };
 

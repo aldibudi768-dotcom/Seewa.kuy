@@ -1,12 +1,15 @@
 import { useState } from "react";
 import { useAuth } from "../../contexts/AuthContext";
+import { useDarkMode } from "../../contexts/DarkModeContext";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
-import { 
-  User, 
-  Lock, 
-  Bell, 
-  Save, 
+import {
+  User,
+  Lock,
+  Bell,
+  Moon,
+  Sun,
+  Save,
   Monitor,
   Globe,
   Database,
@@ -15,14 +18,16 @@ import {
   AlertCircle,
   Settings as SettingsIcon,
   Shield,
-  Clock
+  Clock,
 } from "lucide-react";
 
 const Settings = () => {
   const { user, logout } = useAuth();
+  const { darkMode, toggleDarkMode } = useDarkMode();
   const [activeTab, setActiveTab] = useState("profile");
   const [notifications, setNotifications] = useState(true);
-  
+  const [twoFactor, setTwoFactor] = useState(false);
+
   const [profileForm, setProfileForm] = useState({
     nama: user?.nama || "",
     email: user?.email || "",
@@ -40,7 +45,7 @@ const Settings = () => {
     setLoading(true);
     setMessage({ type: "", text: "" });
     try {
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      await new Promise((resolve) => setTimeout(resolve, 1000));
       setMessage({ type: "success", text: "✅ Profil berhasil diperbarui!" });
     } catch {
       setMessage({ type: "error", text: "❌ Gagal memperbarui profil" });
@@ -62,7 +67,7 @@ const Settings = () => {
     setLoading(true);
     setMessage({ type: "", text: "" });
     try {
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      await new Promise((resolve) => setTimeout(resolve, 1000));
       setMessage({ type: "success", text: "✅ Password berhasil diubah!" });
       setPasswordForm({
         current_password: "",
@@ -92,6 +97,7 @@ const Settings = () => {
 
   return (
     <div className="space-y-6">
+      {/* Header */}
       <div className="bg-white rounded-xl shadow-md p-6 border border-gray-100">
         <div className="flex items-center gap-4">
           <div className="p-3 bg-purple-100 rounded-xl">
@@ -99,17 +105,23 @@ const Settings = () => {
           </div>
           <div>
             <h1 className="text-2xl font-bold text-gray-800">Pengaturan</h1>
-            <p className="text-sm text-gray-500">Kelola profil, keamanan, dan preferensi aplikasi</p>
+            <p className="text-sm text-gray-500">
+              Kelola profil, keamanan, dan preferensi aplikasi
+            </p>
           </div>
         </div>
       </div>
 
+      {/* Tabs */}
       <div className="bg-white rounded-xl shadow-md border border-gray-100 overflow-hidden">
         <div className="flex overflow-x-auto border-b border-gray-200 bg-gray-50/50">
           {tabs.map((tab) => (
             <button
               key={tab.id}
-              onClick={() => { setActiveTab(tab.id); setMessage({ type: "", text: "" }); }}
+              onClick={() => {
+                setActiveTab(tab.id);
+                setMessage({ type: "", text: "" });
+              }}
               className={`flex items-center gap-2 px-5 py-3.5 text-sm font-medium transition-all whitespace-nowrap border-b-2 ${
                 activeTab === tab.id
                   ? "border-purple-600 text-purple-600 bg-white"
@@ -124,12 +136,18 @@ const Settings = () => {
 
         <div className="p-6">
           {message.text && (
-            <div className={`mb-6 p-4 rounded-lg flex items-start gap-3 ${
-              message.type === "success" 
-                ? "bg-green-50 border border-green-200 text-green-700" 
-                : "bg-red-50 border border-red-200 text-red-700"
-            }`}>
-              {message.type === "success" ? <CheckCircle className="h-5 w-5 flex-shrink-0 mt-0.5" /> : <AlertCircle className="h-5 w-5 flex-shrink-0 mt-0.5" />}
+            <div
+              className={`mb-6 p-4 rounded-lg flex items-start gap-3 ${
+                message.type === "success"
+                  ? "bg-green-50 border border-green-200 text-green-700"
+                  : "bg-red-50 border border-red-200 text-red-700"
+              }`}
+            >
+              {message.type === "success" ? (
+                <CheckCircle className="h-5 w-5 flex-shrink-0 mt-0.5" />
+              ) : (
+                <AlertCircle className="h-5 w-5 flex-shrink-0 mt-0.5" />
+              )}
               <span>{message.text}</span>
             </div>
           )}
@@ -141,34 +159,49 @@ const Settings = () => {
               </h3>
               <form onSubmit={handleProfileUpdate} className="space-y-4">
                 <div>
-                  <label className="text-sm font-medium text-gray-700 block mb-1.5">Nama Lengkap</label>
+                  <label className="text-sm font-medium text-gray-700 block mb-1.5">
+                    Nama Lengkap
+                  </label>
                   <Input
                     value={profileForm.nama}
-                    onChange={(e) => setProfileForm({ ...profileForm, nama: e.target.value })}
+                    onChange={(e) =>
+                      setProfileForm({ ...profileForm, nama: e.target.value })
+                    }
                     className="border-gray-300 focus:ring-purple-500 focus:border-purple-500"
                     required
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-700 block mb-1.5">Email</label>
+                  <label className="text-sm font-medium text-gray-700 block mb-1.5">
+                    Email
+                  </label>
                   <Input
                     type="email"
                     value={profileForm.email}
-                    onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })}
+                    onChange={(e) =>
+                      setProfileForm({ ...profileForm, email: e.target.value })
+                    }
                     className="border-gray-300 focus:ring-purple-500 focus:border-purple-500"
                     required
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-700 block mb-1.5">Role</label>
+                  <label className="text-sm font-medium text-gray-700 block mb-1.5">
+                    Role
+                  </label>
                   <Input
                     value={user?.role?.replace("_", " ")}
                     disabled
                     className="bg-gray-100 border-gray-200 text-gray-600 cursor-not-allowed"
                   />
                 </div>
-                <Button type="submit" disabled={loading} className="bg-purple-600 hover:bg-purple-700 text-white shadow-md">
-                  <Save className="h-4 w-4 mr-2" /> {loading ? "Menyimpan..." : "Simpan Perubahan"}
+                <Button
+                  type="submit"
+                  disabled={loading}
+                  className="bg-purple-600 hover:bg-purple-700 text-white shadow-md"
+                >
+                  <Save className="h-4 w-4 mr-2" />{" "}
+                  {loading ? "Menyimpan..." : "Simpan Perubahan"}
                 </Button>
               </form>
             </div>
@@ -181,40 +214,66 @@ const Settings = () => {
               </h3>
               <form onSubmit={handlePasswordChange} className="space-y-4">
                 <div>
-                  <label className="text-sm font-medium text-gray-700 block mb-1.5">Password Saat Ini</label>
+                  <label className="text-sm font-medium text-gray-700 block mb-1.5">
+                    Password Saat Ini
+                  </label>
                   <Input
                     type="password"
                     placeholder="Masukkan password lama"
                     value={passwordForm.current_password}
-                    onChange={(e) => setPasswordForm({ ...passwordForm, current_password: e.target.value })}
+                    onChange={(e) =>
+                      setPasswordForm({
+                        ...passwordForm,
+                        current_password: e.target.value,
+                      })
+                    }
                     className="border-gray-300 focus:ring-red-500 focus:border-red-500"
                     required
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-700 block mb-1.5">Password Baru</label>
+                  <label className="text-sm font-medium text-gray-700 block mb-1.5">
+                    Password Baru
+                  </label>
                   <Input
                     type="password"
                     placeholder="Minimal 6 karakter"
                     value={passwordForm.new_password}
-                    onChange={(e) => setPasswordForm({ ...passwordForm, new_password: e.target.value })}
+                    onChange={(e) =>
+                      setPasswordForm({
+                        ...passwordForm,
+                        new_password: e.target.value,
+                      })
+                    }
                     className="border-gray-300 focus:ring-red-500 focus:border-red-500"
                     required
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-700 block mb-1.5">Konfirmasi Password</label>
+                  <label className="text-sm font-medium text-gray-700 block mb-1.5">
+                    Konfirmasi Password
+                  </label>
                   <Input
                     type="password"
                     placeholder="Ulangi password baru"
                     value={passwordForm.confirm_password}
-                    onChange={(e) => setPasswordForm({ ...passwordForm, confirm_password: e.target.value })}
+                    onChange={(e) =>
+                      setPasswordForm({
+                        ...passwordForm,
+                        confirm_password: e.target.value,
+                      })
+                    }
                     className="border-gray-300 focus:ring-red-500 focus:border-red-500"
                     required
                   />
                 </div>
-                <Button type="submit" disabled={loading} className="bg-red-600 hover:bg-red-700 text-white shadow-md">
-                  <Lock className="h-4 w-4 mr-2" /> {loading ? "Memproses..." : "Ubah Password"}
+                <Button
+                  type="submit"
+                  disabled={loading}
+                  className="bg-red-600 hover:bg-red-700 text-white shadow-md"
+                >
+                  <Lock className="h-4 w-4 mr-2" />{" "}
+                  {loading ? "Memproses..." : "Ubah Password"}
                 </Button>
               </form>
             </div>
@@ -226,21 +285,88 @@ const Settings = () => {
                 <Monitor className="h-5 w-5 text-blue-600" /> Preferensi Aplikasi
               </h3>
               <div className="space-y-4">
-                <div className="flex items-center justify-between p-4 bg-gray-50 rounded-xl border border-gray-200">
+                {/* 🔥 DARK MODE TOGGLE */}
+                <div className="flex items-center justify-between p-4 bg-gray-50 rounded-xl border border-gray-200 hover:bg-gray-100 transition-colors">
+                  <div className="flex items-center gap-3">
+                    {darkMode ? (
+                      <Moon className="h-5 w-5 text-blue-600" />
+                    ) : (
+                      <Sun className="h-5 w-5 text-yellow-600" />
+                    )}
+                    <div>
+                      <p className="font-medium text-gray-700">Mode Gelap</p>
+                      <p className="text-xs text-gray-400">
+                        Tampilan malam hari yang nyaman
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={toggleDarkMode}
+                    className={`w-12 h-6 rounded-full transition-colors ${
+                      darkMode ? "bg-blue-600" : "bg-gray-300"
+                    }`}
+                  >
+                    <div
+                      className={`w-5 h-5 rounded-full bg-white shadow transform transition-transform ${
+                        darkMode ? "translate-x-6" : "translate-x-0.5"
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {/* Notifikasi */}
+                <div className="flex items-center justify-between p-4 bg-gray-50 rounded-xl border border-gray-200 hover:bg-gray-100 transition-colors">
                   <div className="flex items-center gap-3">
                     <Bell className="h-5 w-5 text-purple-600" />
                     <div>
                       <p className="font-medium text-gray-700">Notifikasi</p>
-                      <p className="text-xs text-gray-400">Pemberitahuan sistem real-time</p>
+                      <p className="text-xs text-gray-400">
+                        Pemberitahuan sistem real-time
+                      </p>
                     </div>
                   </div>
                   <button
                     onClick={() => setNotifications(!notifications)}
-                    className={`w-12 h-6 rounded-full transition-colors ${notifications ? "bg-purple-600" : "bg-gray-300"}`}
+                    className={`w-12 h-6 rounded-full transition-colors ${
+                      notifications ? "bg-purple-600" : "bg-gray-300"
+                    }`}
                   >
-                    <div className={`w-5 h-5 rounded-full bg-white shadow transform transition-transform ${notifications ? "translate-x-6" : "translate-x-0.5"}`} />
+                    <div
+                      className={`w-5 h-5 rounded-full bg-white shadow transform transition-transform ${
+                        notifications ? "translate-x-6" : "translate-x-0.5"
+                      }`}
+                    />
                   </button>
                 </div>
+
+                {/* Two Factor */}
+                <div className="flex items-center justify-between p-4 bg-gray-50 rounded-xl border border-gray-200 hover:bg-gray-100 transition-colors">
+                  <div className="flex items-center gap-3">
+                    <Shield className="h-5 w-5 text-green-600" />
+                    <div>
+                      <p className="font-medium text-gray-700">
+                        Verifikasi 2 Langkah
+                      </p>
+                      <p className="text-xs text-gray-400">
+                        Keamanan tambahan untuk akun
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setTwoFactor(!twoFactor)}
+                    className={`w-12 h-6 rounded-full transition-colors ${
+                      twoFactor ? "bg-green-600" : "bg-gray-300"
+                    }`}
+                  >
+                    <div
+                      className={`w-5 h-5 rounded-full bg-white shadow transform transition-transform ${
+                        twoFactor ? "translate-x-6" : "translate-x-0.5"
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {/* Bahasa */}
                 <div className="flex items-center justify-between p-4 bg-gray-50 rounded-xl border border-gray-200">
                   <div className="flex items-center gap-3">
                     <Globe className="h-5 w-5 text-indigo-600" />
@@ -250,16 +376,6 @@ const Settings = () => {
                     </div>
                   </div>
                   <span className="text-sm font-medium text-gray-500">ID</span>
-                </div>
-                <div className="flex items-center justify-between p-4 bg-gray-50 rounded-xl border border-gray-200">
-                  <div className="flex items-center gap-3">
-                    <Shield className="h-5 w-5 text-green-600" />
-                    <div>
-                      <p className="font-medium text-gray-700">Verifikasi 2 Langkah</p>
-                      <p className="text-xs text-gray-400">Keamanan tambahan</p>
-                    </div>
-                  </div>
-                  <span className="text-sm text-gray-400">(coming soon)</span>
                 </div>
               </div>
             </div>
@@ -285,22 +401,30 @@ const Settings = () => {
                 </div>
                 <div className="p-4 bg-gray-50 rounded-xl border border-gray-200">
                   <p className="text-xs text-gray-400">User Login</p>
-                  <p className="font-medium text-gray-800 truncate">{user?.email}</p>
+                  <p className="font-medium text-gray-800 truncate">
+                    {user?.email}
+                  </p>
                 </div>
                 <div className="p-4 bg-gray-50 rounded-xl border border-gray-200 col-span-2">
                   <p className="text-xs text-gray-400">Hak Akses</p>
-                  <p className="font-medium text-gray-800 capitalize">{user?.role?.replace("_", " ")}</p>
+                  <p className="font-medium text-gray-800 capitalize">
+                    {user?.role?.replace("_", " ")}
+                  </p>
                 </div>
                 <div className="p-4 bg-gray-50 rounded-xl border border-gray-200 col-span-2">
                   <p className="text-xs text-gray-400">Login Terakhir</p>
                   <p className="font-medium text-gray-800 flex items-center gap-2">
                     <Clock className="h-4 w-4 text-gray-400" />
-                    {new Date().toLocaleString('id-ID')}
+                    {new Date().toLocaleString("id-ID")}
                   </p>
                 </div>
               </div>
               <div className="mt-6 pt-6 border-t border-gray-200">
-                <Button variant="destructive" onClick={handleLogout} className="w-full md:w-auto">
+                <Button
+                  variant="destructive"
+                  onClick={handleLogout}
+                  className="w-full md:w-auto"
+                >
                   <LogOut className="h-4 w-4 mr-2" /> Logout dari Aplikasi
                 </Button>
               </div>
